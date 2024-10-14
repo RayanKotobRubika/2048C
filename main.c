@@ -1,70 +1,95 @@
-#include <stdio.h>
+#include "Grid.h"
+#include "Window.h"
+
 #include <SDL.h>
+#include <SDL_test_images.h>
 
-int main(int arc, char* argv[])
-{
-    // Initialize SDL
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        printf("SDL_Init Error: %s\n", SDL_GetError());
-        return 1;
-    }
+#define KEY_UP 'z'
+#define KEY_DOWN 's'
+#define KEY_LEFT 'q'
+#define KEY_RIGHT 'd'
 
-    // Create a window
-    SDL_Window* window = SDL_CreateWindow(
-        "SDL Test Window", // Window title
-        SDL_WINDOWPOS_CENTERED, // X position
-        SDL_WINDOWPOS_CENTERED, // Y position
-        640, 480,              // Width, Height
-        SDL_WINDOW_SHOWN       // Flags (SDL_WINDOW_SHOWN makes the window visible)
-    );
+#define TILE_SIZE 150
 
-    if (window == NULL) {
-        printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
-        SDL_Quit();
-        return 1;
-    }
+#define WINDOW_WIDTH (GRID_SIZE * TILE_SIZE * 2) // Increased window width
+#define WINDOW_HEIGHT (GRID_SIZE * TILE_SIZE * 1.5) // Increased window height// Assuming each tile is 100x100 pixels
 
-    // Create a renderer
-    SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    if (renderer == NULL) {
-        printf("SDL_CreateRenderer Error: %s\n", SDL_GetError());
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return 1;
-    }
+int GameLoop() {
+    Grid grid;
+    char input;
+    int hasMoved;
 
-    // Set the render color (RGB format, with full opacity)
-    SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // Blue color
+    srand(time(NULL)); // Initialize random number generator
 
-    // Main loop flag
-    int running = 1;
+    GridCreate(&grid);
+    GridInitialize(&grid);
 
-    // Event handler
-    SDL_Event event;
+    while (1) {
+        GridDisplay(&grid);
 
-    // Main loop
-    while (running) {
-        // Handle events
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
-                running = 0;
-            }
+        if (GridCheckWin(&grid)) {
+            printf("Congratulations! You've reached 2048!\n");
+            break;
         }
 
-        // Clear the screen
-        SDL_RenderClear(renderer);
+        if (GridCheckLose(&grid)) {
+            printf("Game Over! No more moves available.\n");
+            break;
+        }
 
-        // Present the screen (update the window with the renderer's contents)
-        SDL_RenderPresent(renderer);
+        printf("Enter your move (z: up, s: down, q: left, d: right): ");
+        scanf(" %c", &input);
+        while (getchar() != '\n'); // Clear the input buffer
 
-        // Delay to control frame rate
-        SDL_Delay(16); // Approximately 60 frames per second
+        hasMoved = 0; // Reset move flag
+
+        switch (input) {
+            case KEY_UP:
+                hasMoved = GridMovement(&grid, 0); // Move up
+            break;
+            case KEY_DOWN:
+                hasMoved = GridMovement(&grid, 1); // Move down
+            break;
+            case KEY_LEFT:
+                hasMoved = GridMovement(&grid, 2); // Move left
+            break;
+            case KEY_RIGHT:
+                hasMoved = GridMovement(&grid, 3); // Move right
+            break;
+            default:
+                printf("Invalid move. Please use 'z', 's', 'q', or 'd'.\n");
+            continue; // Skip the rest of the loop and prompt for input again
+        }
+
+        if (hasMoved) {
+            GridAddNumber(&grid); // Add a new number if there was a valid move
+        }
     }
 
-    // Cleanup
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
+    GridDestroy(&grid); // Clean up the grid
+    return 0;
+}
+
+int main(int argc, char* argv[]) {
+    Window window;
+    if (!InitWindow(&window, "SDL Image Display", WINDOW_WIDTH, WINDOW_HEIGHT)) {
+        return 1; // Initialization failed
+    }
+
+    // Load the tile image
+    SDL_Texture* tileTexture = LoadTexture(&window, "../Resources/Images/0.bmp");
+    if (!tileTexture) {
+        CleanWindow(&window);
+        return 1; // Texture loading failed
+    }
+
+    // Render the grid with background
+    RenderGrid(&window, tileTexture, GRID_SIZE, TILE_SIZE, "../Resources/Images/gridBackground.bmp");
+
+    // Clean up
+    SDL_DestroyTexture(tileTexture);
+    CleanWindow(&window);
 
     return 0;
 }
+

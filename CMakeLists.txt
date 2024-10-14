@@ -10,10 +10,6 @@ find_package(SDL2 REQUIRED)
 include_directories(${SDL2_INCLUDE_DIR})
 
 add_executable(2048C main.c
-        Cell.c
-        Cell.h
-        GameObject.c
-        GameObject.h
         Grid.c
         Grid.h
         Window.c
