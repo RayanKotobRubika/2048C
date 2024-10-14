@@ -1,0 +1,3 @@
+D:/Dev/CLionProjects/2048C/cmake-build-debug/CMakeFiles/2048C.dir
+D:/Dev/CLionProjects/2048C/cmake-build-debug/CMakeFiles/edit_cache.dir
+D:/Dev/CLionProjects/2048C/cmake-build-debug/CMakeFiles/rebuild_cache.dir
