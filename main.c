@@ -93,6 +93,14 @@ void SDLGameLoop(Window* w, Grid* g, const char* backgroundPath, int gridSize, i
                 quit = 1;
             }
 
+            if (GridCheckWin(g)) {
+                quit = 1;
+            }
+
+            if (GridCheckLose(g)) {
+                quit = 1;
+            }
+
             if (event.type == SDL_KEYDOWN) {
                 switch (event.key.keysym.sym) {
                     case SDLK_UP:
