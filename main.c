@@ -11,8 +11,8 @@
 
 #define TILE_SIZE 150
 
-#define WINDOW_WIDTH (GRID_SIZE * TILE_SIZE * 2) // Increased window width
-#define WINDOW_HEIGHT (GRID_SIZE * TILE_SIZE * 1.5) // Increased window height// Assuming each tile is 100x100 pixels
+#define WINDOW_WIDTH (GRID_SIZE * TILE_SIZE * 2)
+#define WINDOW_HEIGHT (GRID_SIZE * TILE_SIZE * 1.5)
 
 int GameLoop() {
     Grid grid;
@@ -22,7 +22,7 @@ int GameLoop() {
     srand(time(NULL)); // Initialize random number generator
 
     GridCreate(&grid);
-    GridInitialize(&grid);
+    //GridInitialize(&grid, texturesPathLength);
 
     while (1) {
         GridDisplay(&grid);
@@ -70,25 +70,106 @@ int GameLoop() {
     return 0;
 }
 
+void SDLGameLoop(Window* w, Grid* g, const char* backgroundPath, int gridSize, int tileSize) {
+
+    int hasMoved;
+
+    SDL_Texture* backgroundTexture = WindowLoadTexture(w, backgroundPath);
+
+    if (!backgroundTexture) {
+        return;
+    }
+
+    int quit = 0;
+    SDL_Event event;
+
+    while (!quit) {
+
+        hasMoved = 0;
+
+        while (SDL_PollEvent(&event) != 0) {
+
+            if (event.type == SDL_QUIT) {
+                quit = 1;
+            }
+
+            if (event.type == SDL_KEYDOWN) {
+                switch (event.key.keysym.sym) {
+                    case SDLK_UP:
+                        hasMoved = GridMovement(g, 0);
+                    break;
+                    case SDLK_DOWN:
+                        hasMoved = GridMovement(g, 1);
+                    break;
+                    case SDLK_LEFT:
+                        hasMoved = GridMovement(g, 2);
+                    break;
+                    case SDLK_RIGHT:
+                        hasMoved = GridMovement(g, 3);
+                    break;
+                }
+            }
+
+            if (hasMoved) {
+                GridAddNumber(g);
+            }
+        }
+
+        GridUpdateImages(g, w->m_textures);
+        WindowRenderGrid(w, g, backgroundTexture, gridSize, tileSize);
+    }
+
+    SDL_DestroyTexture(backgroundTexture);
+}
+
 int main(int argc, char* argv[]) {
+
+    char* texturesPath[] = {
+        "../Resources/Images/0.bmp",
+        "../Resources/Images/2.bmp",
+        "../Resources/Images/4.bmp",
+        "../Resources/Images/8.bmp",
+        "../Resources/Images/16.bmp",
+        "../Resources/Images/32.bmp",
+        "../Resources/Images/64.bmp",
+        "../Resources/Images/128.bmp",
+        "../Resources/Images/256.bmp",
+        "../Resources/Images/512.bmp",
+        "../Resources/Images/1024.bmp",
+        "../Resources/Images/2048.bmp"
+    };
+
+    int texturesPathLength = 12;
+
+    Grid grid;
+
+    srand(time(NULL));
+
+    GridCreate(&grid);
+    GridInitialize(&grid, texturesPathLength);
+
+    GridCheckLose(&grid);
+
     Window window;
-    if (!InitWindow(&window, "SDL Image Display", WINDOW_WIDTH, WINDOW_HEIGHT)) {
-        return 1; // Initialization failed
+
+    if (!WindowInitialize(&window, "SDL Image Display", WINDOW_WIDTH, WINDOW_HEIGHT)) {
+        return 1;
     }
 
-    // Load the tile image
-    SDL_Texture* tileTexture = LoadTexture(&window, "../Resources/Images/0.bmp");
-    if (!tileTexture) {
-        CleanWindow(&window);
-        return 1; // Texture loading failed
+    WindowLoadAllTextures(&window, texturesPath, texturesPathLength);
+    if (!window.m_textures) {
+        WindowClean(&window, texturesPathLength);
+        return 1;
     }
 
-    // Render the grid with background
-    RenderGrid(&window, tileTexture, GRID_SIZE, TILE_SIZE, "../Resources/Images/gridBackground.bmp");
+    int a = 1;
 
-    // Clean up
-    SDL_DestroyTexture(tileTexture);
-    CleanWindow(&window);
+    GridUpdateImages(&grid, window.m_textures);
+
+    SDLGameLoop(&window, &grid , "../Resources/Images/gridBackground.bmp", GRID_SIZE, TILE_SIZE);
+
+    GridDestroy(&grid);
+    WindowClean(&window, texturesPathLength);
 
     return 0;
 }

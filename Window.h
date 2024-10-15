@@ -2,15 +2,24 @@
 #define WINDOW_H
 
 #include <SDL.h>
+#include "Grid.h"
 
 typedef struct {
-    SDL_Window* window;
-    SDL_Renderer* renderer;
+    SDL_Window* m_window;
+    SDL_Renderer* m_renderer;
+    SDL_Texture** m_textures;
 } Window;
 
-int InitWindow(Window* w, const char* title, int width, int height);
-void CleanWindow(Window* w);
-void RenderGrid(Window* w, SDL_Texture* tileTexture, int gridSize, int tileSize, const char* backgroundPath);
-SDL_Texture* LoadTexture(Window* w, const char* filePath);
+int WindowInitialize(Window* w, const char* title, int width, int height);
 
-#endif // WINDOW_H
+SDL_Texture* WindowLoadTexture(Window* w, const char* filePath);
+
+void WindowLoadAllTextures(Window* w, const char* filesPath[], int textureNumber);
+
+void WindowRenderGrid(Window* w, Grid * g,SDL_Texture* backgroundTexture, int gridSize, int tileSize);
+
+void WindowDestroyTextures(Window* w, int textureNumber);
+
+void WindowClean(Window* w, int textureNumber);
+
+#endif

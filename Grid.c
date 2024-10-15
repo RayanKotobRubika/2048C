@@ -9,14 +9,13 @@
 */
 
 void GridCreate(Grid *grid) {
-    grid->m_gridSize = GRID_SIZE;
     grid->m_gridArray = (int **)malloc(GRID_SIZE * sizeof(int *));
     for (int i = 0; i < GRID_SIZE; i++) {
         grid->m_gridArray[i] = (int *)malloc(GRID_SIZE * sizeof(int));
     }
 }
 
-void GridInitialize(Grid *grid) {
+void GridInitialize(Grid *grid, int textureNumber) {
     for (int i = 0; i < GRID_SIZE; i++) {
         for (int j = 0; j < GRID_SIZE; j++) {
             grid->m_gridArray[i][j] = 0;
@@ -24,6 +23,15 @@ void GridInitialize(Grid *grid) {
     }
     GridAddNumber(grid);
     GridAddNumber(grid);
+    InitializeGridTextures(grid, textureNumber);
+}
+
+void InitializeGridTextures(Grid* grid, int textureNumber) {
+    grid->m_gridTextures = (SDL_Texture**)malloc(textureNumber * sizeof(SDL_Texture*));
+
+    for (int i = 0; i < GRID_SIZE; i++) {
+        grid->m_gridTextures[i] = NULL;
+    }
 }
 
 void GridDisplay(Grid *grid) {
@@ -42,6 +50,62 @@ void GridDisplay(Grid *grid) {
             printf("\n---+-----+-----+---\n");
     }
     printf("\n");
+}
+
+void GridUpdateImages(Grid *grid, SDL_Texture ** textures) {
+    for (int i = 0; i < GRID_SIZE; i++) {
+        for (int j = 0; j < GRID_SIZE; j++) {
+            switch (grid->m_gridArray[i][j]) {
+                case 2:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[1];
+                break;
+
+                case 4:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[2];
+                break;
+
+                case 8:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[3];
+                break;
+
+                case 16:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[4];
+                break;
+
+                case 32:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[5];
+                break;
+
+                case 64:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[6];
+                break;
+
+                case 128:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[7];
+                break;
+
+                case 256:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[8];
+                break;
+
+                case 512:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[9];
+                break;
+
+                case 1024:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[10];
+                break;
+
+                case 2048:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[11];
+                break;
+
+                default:
+                    grid->m_gridTextures[i * GRID_SIZE + j] = textures[0];
+                break;
+            }
+        }
+    }
 }
 
 int GridMovement(Grid *grid, int direction) {
@@ -160,7 +224,17 @@ int GridCheckLose(Grid *grid) {
     return 1;
 }
 
+void GridDestroyTextures(Grid *grid) {
+    for (int i = 0; i < GRID_SIZE; i++) {
+        if (grid->m_gridTextures[i]) {
+            SDL_DestroyTexture(grid->m_gridTextures[i]);
+        }
+    }
+    free(grid->m_gridTextures);
+}
+
 void GridDestroy(Grid *grid) {
+    GridDestroyTextures(grid);
     for (int i = 0; i < GRID_SIZE; i++) {
         free(grid->m_gridArray[i]);
     }

@@ -1,112 +1,101 @@
 #include "Window.h"
 #include <stdio.h>
 
-int InitWindow(Window* w, const char* title, int width, int height) {
-    // Initialize SDL
+int WindowInitialize(Window* w, const char* title, int width, int height) {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
-        printf("SDL could not initialize! SDL_Error: %s\n", SDL_GetError());
+        printf("SDL Init Error\n");
         return 0;
     }
 
-    // Create a window
-    w->window = SDL_CreateWindow(title,
+    w->m_window = SDL_CreateWindow(title,
                                   SDL_WINDOWPOS_UNDEFINED,
                                   SDL_WINDOWPOS_UNDEFINED,
                                   width,
                                   height,
                                   SDL_WINDOW_SHOWN);
-    if (!w->window) {
-        printf("Window could not be created! SDL_Error: %s\n", SDL_GetError());
+    if (!w->m_window) {
+        printf("Window Error\n");
         SDL_Quit();
         return 0;
     }
 
-    // Create a renderer
-    w->renderer = SDL_CreateRenderer(w->window, -1, SDL_RENDERER_ACCELERATED);
-    if (!w->renderer) {
-        printf("Renderer could not be created! SDL_Error: %s\n", SDL_GetError());
-        SDL_DestroyWindow(w->window);
+    w->m_renderer = SDL_CreateRenderer(w->m_window, -1, SDL_RENDERER_ACCELERATED);
+    if (!w->m_renderer) {
+        printf("Renderer Error\n");
+        SDL_DestroyWindow(w->m_window);
         SDL_Quit();
         return 0;
     }
 
-    return 1; // Success
+    return 1;
 }
 
-void CleanWindow(Window* w) {
-    SDL_DestroyRenderer(w->renderer);
-    SDL_DestroyWindow(w->window);
-    SDL_Quit();
-}
-
-SDL_Texture* LoadTexture(Window* w, const char* filePath) {
+SDL_Texture* WindowLoadTexture(Window* w, const char* filePath) {
     SDL_Surface* surface = SDL_LoadBMP(filePath);
     if (!surface) {
-        printf("Unable to load image! SDL_Error: %s\n", SDL_GetError());
+        printf("Load Image Error\n");
         return NULL;
     }
 
-    SDL_Texture* texture = SDL_CreateTextureFromSurface(w->renderer, surface);
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(w->m_renderer, surface);
     SDL_FreeSurface(surface);
     if (!texture) {
-        printf("Unable to create texture! SDL_Error: %s\n", SDL_GetError());
+        printf("Texture Creation Error\n");
     }
 
     return texture;
 }
 
-void RenderGrid(Window* w, SDL_Texture* tileTexture, int gridSize, int tileSize, const char* backgroundPath) {
-    // Load the background texture
-    SDL_Texture* backgroundTexture = LoadTexture(w, backgroundPath);
-    if (!backgroundTexture) {
-        return;
+void WindowLoadAllTextures(Window* w, const char* filesPath[], int textureNumber) {
+    w->m_textures = (SDL_Texture**)malloc(textureNumber * sizeof(SDL_Texture*));
+    for (int i = 0; i < textureNumber; i++) {
+        w->m_textures[i] = WindowLoadTexture(w, filesPath[i]);
     }
+}
 
-    // Main loop flag
-    int quit = 0;
-    SDL_Event event;
+void WindowRenderGrid(Window* w, Grid * g, SDL_Texture* backgroundTexture, int gridSize, int tileSize) {
 
-    // Get window dimensions
+
+
     int windowWidth, windowHeight;
-    SDL_GetWindowSize(w->window, &windowWidth, &windowHeight);
+    SDL_GetWindowSize(w->m_window, &windowWidth, &windowHeight);
 
-    // Calculate the offset for centering the grid
     int xOffset = (windowWidth - (gridSize * tileSize)) / 2;
     int yOffset = (windowHeight - (gridSize * tileSize)) / 2;
 
-    // Main loop
-    while (!quit) {
-        // Handle events
-        while (SDL_PollEvent(&event) != 0) {
-            if (event.type == SDL_QUIT) {
-                quit = 1; // Exit the loop on quit event
-            }
+    SDL_RenderClear(w->m_renderer);
+
+    SDL_RenderCopy(w->m_renderer, backgroundTexture, NULL, NULL);
+
+    for (int row = 0; row < gridSize; ++row) {
+        for (int col = 0; col < gridSize; ++col) {
+            SDL_Rect destRect;
+            destRect.x = xOffset + col * tileSize;
+            destRect.y = yOffset + row * tileSize;
+            destRect.w = tileSize;
+            destRect.h = tileSize;
+
+            SDL_RenderCopy(w->m_renderer, g->m_gridTextures[row * gridSize + col], NULL, &destRect);
         }
-
-        // Clear the renderer
-        SDL_RenderClear(w->renderer);
-
-        // Render the background
-        SDL_RenderCopy(w->renderer, backgroundTexture, NULL, NULL);
-
-        // Render the grid of tile images
-        for (int row = 0; row < gridSize; ++row) {
-            for (int col = 0; col < gridSize; ++col) {
-                SDL_Rect destRect;
-                destRect.x = xOffset + col * tileSize; // Centered position
-                destRect.y = yOffset + row * tileSize; // Centered position
-                destRect.w = tileSize;
-                destRect.h = tileSize;
-
-                // Render the tile
-                SDL_RenderCopy(w->renderer, tileTexture, NULL, &destRect);
-            }
-        }
-
-        // Update the screen
-        SDL_RenderPresent(w->renderer);
     }
 
-    // Clean up
-    SDL_DestroyTexture(backgroundTexture);
+    SDL_RenderPresent(w->m_renderer);
 }
+
+
+void WindowDestroyTextures(Window* w, int textureNumber){
+    for (int i = 0; i < textureNumber; i++) {
+        if (w->m_textures[i]) {
+            SDL_DestroyTexture(w->m_textures[i]);
+        }
+    }
+    free(w->m_textures);
+}
+
+void WindowClean(Window* w, int textureNumber) {
+    WindowDestroyTextures(w, textureNumber);
+    SDL_DestroyRenderer(w->m_renderer);
+    SDL_DestroyWindow(w->m_window);
+    SDL_Quit();
+}
+

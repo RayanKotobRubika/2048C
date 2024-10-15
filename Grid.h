@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <stdlib.h>
+#include <SDL.h>
 
 #define GRID_SIZE 4
 #define FOUR_ODDS 10
@@ -16,8 +17,8 @@
     GRID STRUCT
 */
 typedef struct Grid {
-    int m_gridSize;
     int ** m_gridArray;
+    SDL_Texture ** m_gridTextures;
 } Grid;
 
 /*
@@ -25,9 +26,13 @@ typedef struct Grid {
 */
 void GridCreate(Grid *grid);
 
-void GridInitialize(Grid *grid);
+void GridInitialize(Grid *grid, int textureNumber);
+
+void InitializeGridTextures(Grid* grid, int textureNumber);
 
 void GridDisplay(Grid *grid);
+
+void GridUpdateImages(Grid *grid, SDL_Texture ** textures);
 
 int GridMovement(Grid *grid, int direction);
 
@@ -40,6 +45,8 @@ void GridAddNumber(Grid *grid);
 int GridCheckWin(Grid *grid);
 
 int GridCheckLose(Grid *grid);
+
+void GridDestroyTextures(Grid *grid);
 
 void GridDestroy(Grid *grid);
 
